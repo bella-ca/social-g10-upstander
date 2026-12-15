@@ -4,7 +4,7 @@ A grade 10 Social Studies Upstander project about **Article 25** of the Universa
 
 Visitors scan a QR code and:
 
-1. Answer six multiple-choice questions about the housing crisis worldwide.
+1. Answer five multiple-choice questions about the housing crisis worldwide.
 2. Explore a world map with seven highlighted countries. Click a country to see its housing situation and photos.
 3. Answer "But why is it like this?" for each country. Every answer reveals a short explanation.
 4. See how many they got right, why it matters, and how to help.

@@ -203,9 +203,6 @@ dialog[open] { animation: rise .3s ease both; }
 .card h3 { font-size: 1.3rem; }
 .card p { margin: 0; line-height: 1.55; color: var(--ink-soft); }
 .card strong { color: var(--ink); }
-.sources summary { cursor: pointer; font-family: var(--head); font-weight: 600; font-size: 1.1rem; }
-.sources ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
-.sources a { color: var(--ink-soft); }
 .results .btn-big { justify-self: center; }
 
 /* QR */

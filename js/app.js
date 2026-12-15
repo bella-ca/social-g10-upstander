@@ -324,9 +324,6 @@
   $("#again-btn").addEventListener("click", () => show("screen-intro"));
 
   $("#donate-link").href = window.DONATE[1];
-  $("#sources").innerHTML = window.SOURCES.map(
-    ([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`
-  ).join("");
 
   let resizeTimer = 0;
   window.addEventListener("resize", () => {

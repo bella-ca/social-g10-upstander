@@ -3,18 +3,6 @@
 // Round 1: general questions about the worldwide housing situation.
 window.GENERAL_QUESTIONS = [
   {
-    q: "Article 25 of the Universal Declaration of Human Rights says everyone has the right to…",
-    answers: [
-      "Free university education",
-      "An adequate standard of living, including housing",
-      "Own a car",
-      "Travel to any country",
-    ],
-    correct: 1,
-    blurb:
-      "Article 25 covers the essentials for health and well-being: housing, food, clothing, medical care and social services like police and firefighters.",
-  },
-  {
     q: "About how many people worldwide don't have access to secure, safe and adequate housing?",
     answers: ["34 million", "340 million", "1 billion", "3.4 billion"],
     correct: 3,
@@ -42,16 +30,16 @@ window.GENERAL_QUESTIONS = [
       "The world needs about 96,000 new affordable homes every day. Population growth and rapid urbanization are outpacing construction.",
   },
   {
-    q: "Which of these is NOT a cause of the global housing crisis?",
+    q: "Which of these is a cause of the global housing crisis?",
     answers: [
-      "Rapid urbanization",
       "Home prices rising faster than wages",
-      "Labour and material shortages",
       "Too many affordable homes being built",
+      "Building materials getting cheaper every year",
+      "Families moving out of cities into the countryside",
     ],
-    correct: 3,
+    correct: 0,
     blurb:
-      "The problem is the opposite: not enough homes. Construction delays, labour and material shortages and high land costs limit new supply.",
+      "In many places, home prices have risen faster than people's wages. Rapid urbanization, construction delays, labour and material shortages and high land costs make it worse.",
   },
 ];
 
@@ -276,12 +264,6 @@ window.COUNTRIES = [
         "Mexico's housing problems began with Spanish colonization, which created deep inequality. Even after independence and the Revolution, unequal land and poverty remained, and the government didn't provide roads, plumbing or electricity. Later, home-buying programs led developers to build cheap houses far from cities, leaving people far from jobs and services. Mexico does have skilled workers and materials.",
     },
   },
-];
-
-window.SOURCES = [
-  ["UN-Habitat: Nearly half of humanity caught in a global housing crisis", "https://unhabitat.org/media/news/nearly-half-of-humanity-caught-in-a-global-housing-crisis"],
-  ["World Economic Forum: How to fix the global housing crisis", "https://www.weforum.org/stories/global-cooperation/how-to-fix-global-housing-crisis"],
-  ["EBSCO: International housing comparisons", "https://www.ebsco.com/research-starters/business-and-management/international-housing-comparisons/"],
 ];
 
 window.DONATE = ["World Housing", "https://worldhousing.org/wh-donations/"];
