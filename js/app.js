@@ -1,10 +1,7 @@
 (() => {
   "use strict";
 
-  const QUIZ_SECONDS = 20;
-  const COUNTRY_SECONDS = 30;
   const RANK_LABEL = { best: "Best housing", middle: "In between", worst: "Worst housing" };
-  const RANK_COLOR = { best: "#22c55e", middle: "#f5a524", worst: "#ef4444" };
   const SHAPES = [
     '<svg viewBox="0 0 32 32"><path d="M16 3 30 28H2z"/></svg>',
     '<svg viewBox="0 0 32 32"><path d="M16 1 31 16 16 31 1 16z"/></svg>',
@@ -12,11 +9,13 @@
     '<svg viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="2"/></svg>',
   ];
   const SHAPE_NAMES = ["Triangle", "Diamond", "Circle", "Square"];
+  // Where each country's name sits next to its marker, so neighbouring labels don't collide.
+  const LABEL_SIDE = { mexico: "left", japan: "left" };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-  const state = { score: 0, correct: 0, asked: 0, quizIndex: 0, done: {} };
+  const state = { correct: 0, asked: 0, quizIndex: 0, done: {} };
 
   /* ---------- Screens ---------- */
   function show(id) {
@@ -25,28 +24,13 @@
     if (id === "screen-map") drawMap();
   }
 
-  function addScore(points) {
-    state.score += points;
-    document.querySelectorAll("#quiz-score, .score-mirror").forEach((el) => {
-      el.textContent = state.score.toLocaleString();
-      const pill = el.closest(".pill-score") || el;
-      pill.classList.remove("bump");
-      void pill.offsetWidth;
-      pill.classList.add("bump");
-    });
-  }
-
   /* ---------- Question component ---------- */
-  // Renders a timed multiple-choice question into host. Returns a cancel() function.
-  function askQuestion(host, item, { seconds, tag, nextLabel, onAnswered, onNext }) {
+  // Renders a multiple-choice question into host. onNext runs when the reader moves on.
+  function askQuestion(host, item, { tag, nextLabel, onAnswered, onNext }) {
     host.innerHTML = `
       <div class="q-card">
         ${tag ? `<span class="q-tag">${esc(tag)}</span>` : ""}
         <h2>${esc(item.q)}</h2>
-      </div>
-      <div class="timer-row">
-        <div class="timer" role="presentation"><i></i></div>
-        <span class="timer-num" aria-live="off">${seconds}</span>
       </div>
       <div class="answers">
         ${item.answers
@@ -61,31 +45,13 @@
       </div>
       <div class="feedback-slot" aria-live="polite"></div>`;
 
-    const bar = $(".timer > i", host);
-    const timerBox = $(".timer", host);
-    const num = $(".timer-num", host);
     const buttons = [...host.querySelectorAll(".answer")];
-    const start = performance.now();
-    const total = seconds * 1000;
-    let raf = 0;
     let finished = false;
 
-    function tick(now) {
-      const left = Math.max(0, total - (now - start));
-      bar.style.transform = `scaleX(${left / total})`;
-      num.textContent = Math.ceil(left / 1000);
-      timerBox.classList.toggle("low", left < 5000);
-      if (left <= 0) return reveal(null, 0);
-      raf = requestAnimationFrame(tick);
-    }
-    raf = requestAnimationFrame(tick);
-
-    function reveal(choice, leftMs) {
+    function reveal(choice) {
       if (finished) return;
       finished = true;
-      cancelAnimationFrame(raf);
       const right = choice === item.correct;
-      const points = right ? Math.round(500 + 500 * (leftMs / total)) : 0;
 
       buttons.forEach((b, i) => {
         b.disabled = true;
@@ -102,13 +68,13 @@
 
       state.asked += 1;
       if (right) state.correct += 1;
-      if (points) addScore(points);
 
-      const title = right ? "Correct!" : choice === null ? "Time's up!" : "Not quite";
       const slot = $(".feedback-slot", host);
       slot.innerHTML = `
         <div class="feedback ${right ? "good" : "bad"}">
-          <div class="feedback-head"><strong>${title}</strong><span>${right ? "+" + points + " pts" : "Answer: " + esc(item.answers[item.correct])}</span></div>
+          <div class="feedback-head"><strong>${right ? "Correct!" : "Not quite"}</strong>${
+            right ? "" : `<span>Answer: ${esc(item.answers[item.correct])}</span>`
+          }</div>
           <p>${esc(item.blurb)}</p>
           <button class="btn">${esc(nextLabel)} →</button>
         </div>`;
@@ -119,23 +85,15 @@
       onAnswered && onAnswered(right);
     }
 
-    buttons.forEach((b, i) =>
-      b.addEventListener("click", () => reveal(i, Math.max(0, total - (performance.now() - start))))
-    );
-
-    return () => {
-      finished = true;
-      cancelAnimationFrame(raf);
-    };
+    buttons.forEach((b, i) => b.addEventListener("click", () => reveal(i)));
   }
 
   /* ---------- Round 1: general quiz ---------- */
   function runQuiz() {
     const qs = window.GENERAL_QUESTIONS;
     const i = state.quizIndex;
-    $("#quiz-progress").textContent = `${i + 1} / ${qs.length}`;
+    $("#quiz-progress").textContent = `Question ${i + 1} of ${qs.length}`;
     askQuestion($("#quiz-host"), qs[i], {
-      seconds: QUIZ_SECONDS,
       tag: `Question ${i + 1}`,
       nextLabel: i + 1 < qs.length ? "Next question" : "To the map",
       onNext() {
@@ -160,14 +118,21 @@
           return world;
         })
         .catch(() => {
-          $("#map-loading").textContent = "Couldn't load the map. Use the country buttons below.";
+          $("#map-loading").textContent = "Couldn't load the map. Check your connection and reload the page.";
         });
     }
     return mapPromise;
   }
 
+  function onKey(e, c) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openCountry(c);
+    }
+  }
+
   async function drawMap() {
-    renderChips();
+    renderProgress();
     await loadWorld();
     if (!world) return;
     $("#map-loading").hidden = true;
@@ -178,7 +143,7 @@
     const svg = d3.select("#map").attr("viewBox", `0 0 ${w} ${h}`);
     svg.selectAll("*").remove();
 
-    // Frame the populated world (crop the far south) so pins get more room.
+    // Frame the populated world (crop the far south) so the countries are bigger.
     const frame = { type: "MultiPoint", coordinates: [] };
     for (let lon = -150; lon <= 160; lon += 10) frame.coordinates.push([lon, -40], [lon, 74]);
     const projection = d3.geoNaturalEarth1().fitExtent([[8, 8], [w - 8, h - 8]], frame);
@@ -187,69 +152,78 @@
     svg.append("path").attr("class", "graticule").attr("d", path(d3.geoGraticule10()));
 
     const byId = Object.fromEntries(window.COUNTRIES.map((c) => [c.id, c]));
+    const other = world.features.filter((f) => !byId[f.id]);
+    const hot = world.features.filter((f) => byId[f.id]);
+
+    svg.append("g").selectAll("path").data(other).join("path").attr("class", "land").attr("d", path);
+
+    // The seven countries: the shape itself is the button.
     svg
       .append("g")
       .selectAll("path")
-      .data(world.features)
+      .data(hot)
       .join("path")
-      .attr("class", (f) => "land" + (byId[f.id] ? " hl-" + byId[f.id].rank : ""))
+      .attr("class", (f) => `land hot ${byId[f.id].rank}${state.done[byId[f.id].key] ? " done" : ""}`)
       .attr("d", path)
-      .style("cursor", (f) => (byId[f.id] ? "pointer" : null))
-      .on("click", (_, f) => byId[f.id] && openCountry(byId[f.id]));
+      .attr("tabindex", 0)
+      .attr("role", "button")
+      .attr("aria-label", (f) => `${byId[f.id].name}: ${RANK_LABEL[byId[f.id].rank]}`)
+      .on("click", (_, f) => openCountry(byId[f.id]))
+      .on("keydown", (e, f) => onKey(e, byId[f.id]))
+      .on("mouseenter", (_, f) => setHover(byId[f.id].key, true))
+      .on("mouseleave", (_, f) => setHover(byId[f.id].key, false));
 
-    const r = Math.max(7, Math.min(11, w / 85));
-    const showLabels = w >= 620;
-    const pins = svg
+    // A marker and name on each country, so small ones like Costa Rica are easy to find and tap.
+    const small = w < 620;
+    const r = small ? 6 : 8;
+    const marks = svg
       .append("g")
       .selectAll("g")
       .data(window.COUNTRIES)
       .join("g")
-      .attr("class", (c) => "pin" + (state.done[c.key] ? " done" : ""))
+      .attr("class", (c) => `mark ${c.rank}${state.done[c.key] ? " done" : ""}`)
+      .attr("data-key", (c) => c.key)
       .attr("transform", (c) => `translate(${projection([c.lon, c.lat])})`)
-      .attr("tabindex", 0)
-      .attr("role", "button")
-      .attr("aria-label", (c) => `${c.name}: ${RANK_LABEL[c.rank]}${state.done[c.key] ? ", explored" : ""}`)
+      .attr("aria-hidden", "true")
       .on("click", (_, c) => openCountry(c))
-      .on("keydown", (e, c) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openCountry(c);
-        }
-      });
+      .on("mouseenter", (_, c) => setHover(c.key, true))
+      .on("mouseleave", (_, c) => setHover(c.key, false));
 
-    pins.append("circle").attr("class", "ring").attr("r", r + 4);
-    pins.append("circle").attr("class", "head").attr("r", r).attr("fill", (c) => RANK_COLOR[c.rank]);
-    pins
+    marks.append("circle").attr("class", "hit").attr("r", r + 10);
+    marks.append("circle").attr("class", "ring").attr("r", r + 3);
+    marks.append("circle").attr("class", "head").attr("r", r);
+    marks
       .append("path")
       .attr("class", "tick")
       .attr("d", `M${-r * 0.45},0 L${-r * 0.1},${r * 0.38} L${r * 0.5},${-r * 0.35}`);
-    if (showLabels) {
-      pins
-        .append("text")
-        .attr("class", "pin-label")
-        .attr("x", r + 6)
-        .attr("y", 4)
-        .text((c) => c.name);
-    }
+    marks
+      .append("text")
+      .attr("class", "map-label")
+      .attr("x", (c) => (LABEL_SIDE[c.key] === "left" ? -(r + 5) : r + 5))
+      .attr("y", 4)
+      .attr("text-anchor", (c) => (LABEL_SIDE[c.key] === "left" ? "end" : "start"))
+      .style("font-size", small ? "10px" : "13px")
+      .text((c) => c.name);
   }
 
-  function renderChips() {
+  function setHover(key, on) {
+    const id = window.COUNTRIES.find((c) => c.key === key).id;
+    d3.selectAll("#map .hot").filter((f) => f.id === id).classed("hover", on);
+    d3.select(`#map .mark[data-key="${key}"]`).classed("hover", on);
+  }
+
+  function renderProgress() {
     const n = Object.keys(state.done).length;
     const total = window.COUNTRIES.length;
     $("#map-progress").textContent = `${n} / ${total} explored`;
-    $("#chips").innerHTML = window.COUNTRIES.map(
-      (c) =>
-        `<button class="chip${state.done[c.key] ? " done" : ""}" data-key="${c.key}"><i class="dot dot-${c.rank}"></i>${c.flag} ${esc(c.name)}</button>`
-    ).join("");
     const finish = $("#finish-btn");
     finish.disabled = n === 0;
-    finish.textContent = n === total ? "See my results →" : n ? `See my results (${n}/${total} explored)` : "Explore a country first";
+    finish.textContent = n === total ? "See my results →" : n ? `See my results (${n}/${total} explored)` : "Click a country to start";
   }
 
   /* ---------- Country sheet ---------- */
   const dialog = $("#country-dialog");
   const sheet = $("#sheet");
-  let cancelActive = null;
 
   function sheetHead(c) {
     return `
@@ -275,19 +249,16 @@
       <div class="sheet-cta"><button class="btn" id="why-btn">${answered ? "Read why again" : "But why is it like this? →"}</button></div>`;
     $("#why-btn").addEventListener("click", () => (answered ? showWhy(c) : askWhy(c)));
     if (!dialog.open) dialog.showModal();
-    sheet.scrollTop = 0;
     dialog.scrollTop = 0;
   }
 
   function askWhy(c) {
     sheet.innerHTML = sheetHead(c) + '<div class="question-host" id="sheet-host"></div>';
-    cancelActive = askQuestion($("#sheet-host"), c.why, {
-      seconds: COUNTRY_SECONDS,
+    askQuestion($("#sheet-host"), c.why, {
       tag: `Why is it like this in ${c.name}?`,
       nextLabel: "Back to the map",
       onAnswered(right) {
         state.done[c.key] = { right };
-        cancelActive = null;
       },
       onNext: () => dialog.close(),
     });
@@ -305,19 +276,15 @@
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog || e.target.closest("[data-close]")) dialog.close();
   });
-  dialog.addEventListener("close", () => {
-    if (cancelActive) cancelActive();
-    cancelActive = null;
-    drawMap();
-  });
+  dialog.addEventListener("close", drawMap);
 
   /* ---------- Results ---------- */
   function showResults() {
-    $("#final-score").textContent = state.score.toLocaleString();
+    $("#final-correct").textContent = state.correct;
+    $("#final-total").textContent = state.asked;
     const ratio = state.asked ? state.correct / state.asked : 0;
-    const msg =
+    $("#results-line").textContent =
       ratio >= 0.85 ? "Housing expert! 🏆" : ratio >= 0.6 ? "Great work! 🎉" : ratio >= 0.35 ? "Good effort! 👍" : "Now you know more than before! 💡";
-    $("#results-line").textContent = `${state.correct} of ${state.asked} correct · ${msg}`;
     show("screen-results");
   }
 
@@ -346,21 +313,12 @@
   qrDialog.addEventListener("click", (e) => e.target === qrDialog && qrDialog.close());
 
   /* ---------- Wiring ---------- */
-  function reset() {
-    Object.assign(state, { score: 0, correct: 0, asked: 0, quizIndex: 0, done: {} });
-    document.querySelectorAll("#quiz-score, .score-mirror").forEach((el) => (el.textContent = "0"));
-  }
-
   $("#start-btn").addEventListener("click", () => {
-    reset();
+    Object.assign(state, { correct: 0, asked: 0, quizIndex: 0, done: {} });
     show("screen-quiz");
     runQuiz();
   });
   $("#qr-btn").addEventListener("click", showQR);
-  $("#chips").addEventListener("click", (e) => {
-    const b = e.target.closest(".chip");
-    if (b) openCountry(window.COUNTRIES.find((c) => c.key === b.dataset.key));
-  });
   $("#finish-btn").addEventListener("click", showResults);
   $("#again-btn").addEventListener("click", () => show("screen-intro"));
 

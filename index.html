@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Global Housing Crisis Quiz</title>
   <meta name="description" content="A quiz about the global housing crisis and Article 25: the right to an adequate standard of living.">
-  <meta name="theme-color" content="#25163f">
+  <meta name="theme-color" content="#f6f1e8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -22,10 +22,10 @@
         </div>
         <p class="eyebrow">Article 25 · Right to an adequate standard of living</p>
         <h1>Global Housing Crisis</h1>
-        <p class="lede">How much do you know about the <strong>global housing crisis</strong>? Answer fast for more points, then explore the map to see how housing compares around the world.</p>
+        <p class="lede">How much do you know about the <strong>global housing crisis</strong>? Test yourself, then explore the map to see how housing compares around the world.</p>
         <ol class="steps">
           <li><span>1</span><p>Six quick questions about housing worldwide</p></li>
-          <li><span>2</span><p>Tap countries on the map to see their housing</p></li>
+          <li><span>2</span><p>Click a country on the map to see its housing</p></li>
           <li><span>3</span><p>Guess <em>why</em> it's like that in each country</p></li>
         </ol>
         <button class="btn btn-big" id="start-btn">Start the quiz</button>
@@ -37,7 +37,6 @@
     <section class="screen" id="screen-quiz">
       <header class="topbar">
         <span class="pill" id="quiz-progress">1 / 6</span>
-        <span class="pill pill-score"><span id="quiz-score">0</span> pts</span>
       </header>
       <div class="question-host" id="quiz-host"></div>
     </section>
@@ -46,11 +45,10 @@
     <section class="screen" id="screen-map">
       <header class="topbar">
         <span class="pill" id="map-progress">0 / 7 explored</span>
-        <span class="pill pill-score"><span class="score-mirror">0</span> pts</span>
       </header>
       <div class="map-head">
         <h2>Explore the world</h2>
-        <p>Tap a pin to see a country's housing situation, then answer why it's like that.</p>
+        <p>Click a coloured country to see its housing situation, then answer why it's like that.</p>
         <ul class="legend">
           <li><i class="dot dot-best"></i>Best housing</li>
           <li><i class="dot dot-middle"></i>In between</li>
@@ -58,10 +56,9 @@
         </ul>
       </div>
       <div class="map-wrap" id="map-wrap">
-        <svg id="map" role="img" aria-label="World map with pins on seven countries"></svg>
+        <svg id="map" role="img" aria-label="World map with seven clickable countries"></svg>
         <p class="map-loading" id="map-loading">Loading map…</p>
       </div>
-      <div class="chips" id="chips"></div>
       <div class="map-foot">
         <button class="btn" id="finish-btn" disabled>See my results</button>
       </div>
@@ -70,8 +67,8 @@
     <!-- Results -->
     <section class="screen" id="screen-results">
       <div class="results">
-        <p class="eyebrow">Final score</p>
-        <div class="big-score"><span id="final-score">0</span><small>pts</small></div>
+        <p class="eyebrow">You finished!</p>
+        <div class="big-score"><span id="final-correct">0</span><small>/ <span id="final-total">0</span> correct</small></div>
         <p class="results-line" id="results-line"></p>
         <div class="card">
           <h3>Why it matters</h3>
