@@ -15,6 +15,9 @@
   const LABEL_SIDE_SMALL = { mexico: "above", japan: "left", bangladesh: "left" };
 
   const $ = (sel, root = document) => root.querySelector(sel);
+  // Phones have no hover. On iPhone a tap fires mouseenter but never mouseleave, which leaves highlights stuck.
+  const canHover = window.matchMedia("(hover: hover)").matches;
+  const hover = (key, on) => canHover && setHover(key, on);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   const state = { correct: 0, asked: 0, quizIndex: 0, done: {} };
@@ -83,7 +86,7 @@
       const next = $(".btn", slot);
       next.addEventListener("click", onNext);
       next.focus({ preventScroll: true });
-      slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      requestAnimationFrame(() => next.scrollIntoView({ behavior: "smooth", block: "nearest" }));
       onAnswered && onAnswered(right);
     }
 
@@ -94,6 +97,7 @@
   function runQuiz() {
     const qs = window.GENERAL_QUESTIONS;
     const i = state.quizIndex;
+    window.scrollTo(0, 0);
     $("#quiz-progress").textContent = `Question ${i + 1} of ${qs.length}`;
     askQuestion($("#quiz-host"), qs[i], {
       tag: `Question ${i + 1}`,
@@ -190,8 +194,8 @@
         openCountry(byId[f.id]);
       })
       .on("keydown", (e, f) => onKey(e, byId[f.id]))
-      .on("mouseenter", (_, f) => setHover(byId[f.id].key, true))
-      .on("mouseleave", (_, f) => setHover(byId[f.id].key, false));
+      .on("mouseenter", (_, f) => hover(byId[f.id].key, true))
+      .on("mouseleave", (_, f) => hover(byId[f.id].key, false));
 
     // A marker and name on each country, so small ones like Costa Rica are easy to find and tap.
     const small = w < 620;
@@ -210,8 +214,8 @@
         e.stopPropagation();
         openCountry(c);
       })
-      .on("mouseenter", (_, c) => setHover(c.key, true))
-      .on("mouseleave", (_, c) => setHover(c.key, false));
+      .on("mouseenter", (_, c) => hover(c.key, true))
+      .on("mouseleave", (_, c) => hover(c.key, false));
 
     marks.append("circle").attr("class", "hit").attr("r", r + 12);
     marks.append("circle").attr("class", "ring").attr("r", r + 3);
@@ -406,10 +410,15 @@
 
   $("#donate-link").href = window.DONATE[1];
 
+  // iPhone Safari fires "resize" whenever its address bar slides in or out while scrolling.
+  // Rebuilding the map then would swallow taps, so only redraw when the width really changes.
   let resizeTimer = 0;
+  let lastWidth = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       if ($("#screen-map").hasAttribute("data-active")) drawMap();
     }, 150);
   });

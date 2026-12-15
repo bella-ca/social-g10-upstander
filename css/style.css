@@ -146,7 +146,10 @@ img { max-width: 100%; display: block; }
 .region-btn:hover { background: var(--surface-2); }
 .region-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .map-wrap { position: relative; background: var(--ocean); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); aspect-ratio: 1.9; min-height: 220px; margin-bottom: 16px; }
-#map { width: 100%; height: 100%; display: block; }
+#map { width: 100%; height: 100%; display: block; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+/* iPhone Safari only sends taps to things that look clickable, so the whole map must (tapping near a country opens it). */
+@media (hover: none) { #map { cursor: pointer; } }
+#map, .region-btn, .answer, .btn, .close-x { touch-action: manipulation; }
 .map-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--ink-soft); pointer-events: none; }
 .map-loading[hidden] { display: none; }
 .graticule { fill: none; stroke: rgba(255,255,255,.06); vector-effect: non-scaling-stroke; }
@@ -223,13 +226,42 @@ body.modal-open { overflow: hidden; }
 #qr-url { margin: 0; font-size: .85rem; word-break: break-all; text-align: center; color: var(--muted); }
 
 @media (max-width: 600px) {
-  .answers { grid-template-columns: 1fr; }
-  .answer { min-height: 64px; font-size: 1rem; }
+  /* Phones: a question, its answers and the Next button should fit on one screen without scrolling. */
+  #app { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 20px; }
+  .topbar { margin-bottom: 8px; }
+  .pill { font-size: .85rem; padding: 4px 12px; }
+  .q-card { padding: 14px; margin-bottom: 10px; }
+  .q-card h2 { font-size: 1.12rem; line-height: 1.3; }
+  .q-tag { margin-bottom: 4px; font-size: .7rem; }
+  .answers { grid-template-columns: 1fr; gap: 8px; }
+  .answer { min-height: 50px; padding: 10px 12px; gap: 10px; font-size: .95rem; line-height: 1.25; }
+  .answer .shape { width: 20px; height: 20px; }
+  .answer .mark { width: 26px; height: 26px; font-size: 1rem; }
+  .answer.is-right { outline-width: 3px; }
+  .answer.dim { display: none; } /* once answered, only the right answer (and yours) stay */
+  .feedback { margin-top: 10px; padding: 12px 14px; gap: 8px; }
+  .feedback-head strong { font-size: 1.25rem; }
+  .feedback-head span { display: none; } /* the right answer is already marked above */
+  .feedback p { font-size: .93rem; line-height: 1.45; }
+  .feedback .btn { justify-self: stretch; }
+
   .map-wrap { aspect-ratio: 1.35; margin-left: -16px; margin-right: -16px; border-radius: 0; }
   .regions { gap: 6px; flex-wrap: nowrap; }
   .region-btn { padding: 8px 10px; font-size: .85rem; white-space: nowrap; }
-  .sheet { padding: 16px; }
-  .sheet-head h2 { font-size: 1.5rem; }
+
+  dialog { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .sheet { padding: 14px; }
+  .sheet-head { margin-bottom: 10px; gap: 10px; align-items: center; }
+  .sheet-flag { font-size: 2rem; }
+  .sheet-head h2 { font-size: 1.35rem; }
+  .badge { margin-top: 3px; font-size: .7rem; }
+  .sheet .summary { font-size: 1rem; }
+  .sheet .answer { min-height: 50px; font-size: .92rem; }
+  .points { gap: 8px; margin-bottom: 12px; }
+  .points li { padding: 10px 12px; }
+  /* Keep "But why is it like this?" on screen while reading a country's facts. */
+  .sheet-cta { position: sticky; bottom: 0; margin: 0 -14px -14px; padding: 12px 14px 14px; background: linear-gradient(to bottom, rgba(21, 40, 59, 0), var(--surface) 35%); border-radius: 0 0 20px 20px; }
+  .sheet-cta .btn { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
