@@ -48,12 +48,18 @@
       </header>
       <div class="map-head">
         <h2>Explore the world</h2>
-        <p>Click a coloured country to see its housing situation, then answer why it's like that.</p>
+        <p>Click a coloured country to see its housing situation, then answer why it's like that. Use the buttons to zoom in on a region.</p>
         <ul class="legend">
           <li><i class="dot dot-best"></i>Best housing</li>
           <li><i class="dot dot-middle"></i>In between</li>
           <li><i class="dot dot-worst"></i>Worst housing</li>
         </ul>
+      </div>
+      <div class="regions" role="group" aria-label="Zoom the map">
+        <button class="region-btn" data-region="world" aria-pressed="true">World</button>
+        <button class="region-btn" data-region="north-america" aria-pressed="false">North America</button>
+        <button class="region-btn" data-region="africa" aria-pressed="false">Africa</button>
+        <button class="region-btn" data-region="asia" aria-pressed="false">Asia</button>
       </div>
       <div class="map-wrap" id="map-wrap">
         <svg id="map" role="img" aria-label="World map with seven clickable countries"></svg>

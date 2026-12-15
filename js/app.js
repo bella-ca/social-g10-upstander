@@ -9,8 +9,10 @@
     '<svg viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="2"/></svg>',
   ];
   const SHAPE_NAMES = ["Triangle", "Diamond", "Circle", "Square"];
-  // Where each country's name sits next to its marker, so neighbouring labels don't collide.
+  // Where each country's name sits next to its marker, so neighbouring labels don't collide
+  // or run off the edge. Phones get their own layout.
   const LABEL_SIDE = { mexico: "left", japan: "left" };
+  const LABEL_SIDE_SMALL = { mexico: "above", japan: "left", bangladesh: "left" };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -131,6 +133,18 @@
     }
   }
 
+  // Zoom presets. Each box is [west, south, east, north] in degrees.
+  const REGIONS = {
+    world: null, // whole map; on phones the "world" view zooms to the part with the seven countries
+    "world-small": [-128, -4, 148, 66],
+    "north-america": [-135, 4, -55, 68],
+    africa: [-22, 0, 28, 38],
+    asia: [70, 8, 148, 46],
+  };
+  let region = "world";
+  let zoom = null;
+  let lastSize = "";
+
   async function drawMap() {
     renderProgress();
     await loadWorld();
@@ -140,7 +154,8 @@
     const wrap = $("#map-wrap");
     const w = wrap.clientWidth;
     const h = wrap.clientHeight;
-    const svg = d3.select("#map").attr("viewBox", `0 0 ${w} ${h}`);
+    const svgEl = $("#map");
+    const svg = d3.select(svgEl).attr("viewBox", `0 0 ${w} ${h}`);
     svg.selectAll("*").remove();
 
     // Frame the populated world (crop the far south) so the countries are bigger.
@@ -149,16 +164,18 @@
     const projection = d3.geoNaturalEarth1().fitExtent([[8, 8], [w - 8, h - 8]], frame);
     const path = d3.geoPath(projection);
 
-    svg.append("path").attr("class", "graticule").attr("d", path(d3.geoGraticule10()));
+    // Everything in gLand scales with the zoom; markers and names stay the same size on screen.
+    const gLand = svg.append("g");
+    gLand.append("path").attr("class", "graticule").attr("d", path(d3.geoGraticule10()));
 
     const byId = Object.fromEntries(window.COUNTRIES.map((c) => [c.id, c]));
     const other = world.features.filter((f) => !byId[f.id]);
     const hot = world.features.filter((f) => byId[f.id]);
 
-    svg.append("g").selectAll("path").data(other).join("path").attr("class", "land").attr("d", path);
+    gLand.append("g").selectAll("path").data(other).join("path").attr("class", "land").attr("d", path);
 
     // The seven countries: the shape itself is the button.
-    svg
+    gLand
       .append("g")
       .selectAll("path")
       .data(hot)
@@ -168,14 +185,19 @@
       .attr("tabindex", 0)
       .attr("role", "button")
       .attr("aria-label", (f) => `${byId[f.id].name}: ${RANK_LABEL[byId[f.id].rank]}`)
-      .on("click", (_, f) => openCountry(byId[f.id]))
+      .on("click", (e, f) => {
+        e.stopPropagation();
+        openCountry(byId[f.id]);
+      })
       .on("keydown", (e, f) => onKey(e, byId[f.id]))
       .on("mouseenter", (_, f) => setHover(byId[f.id].key, true))
       .on("mouseleave", (_, f) => setHover(byId[f.id].key, false));
 
     // A marker and name on each country, so small ones like Costa Rica are easy to find and tap.
     const small = w < 620;
-    const r = small ? 6 : 8;
+    const r = 8;
+    const pos = {};
+    window.COUNTRIES.forEach((c) => (pos[c.key] = projection([c.lon, c.lat])));
     const marks = svg
       .append("g")
       .selectAll("g")
@@ -183,27 +205,82 @@
       .join("g")
       .attr("class", (c) => `mark ${c.rank}${state.done[c.key] ? " done" : ""}`)
       .attr("data-key", (c) => c.key)
-      .attr("transform", (c) => `translate(${projection([c.lon, c.lat])})`)
       .attr("aria-hidden", "true")
-      .on("click", (_, c) => openCountry(c))
+      .on("click", (e, c) => {
+        e.stopPropagation();
+        openCountry(c);
+      })
       .on("mouseenter", (_, c) => setHover(c.key, true))
       .on("mouseleave", (_, c) => setHover(c.key, false));
 
-    marks.append("circle").attr("class", "hit").attr("r", r + 10);
+    marks.append("circle").attr("class", "hit").attr("r", r + 12);
     marks.append("circle").attr("class", "ring").attr("r", r + 3);
     marks.append("circle").attr("class", "head").attr("r", r);
     marks
       .append("path")
       .attr("class", "tick")
       .attr("d", `M${-r * 0.45},0 L${-r * 0.1},${r * 0.38} L${r * 0.5},${-r * 0.35}`);
+    const side = (c) => (small ? LABEL_SIDE_SMALL : LABEL_SIDE)[c.key] || "right";
     marks
       .append("text")
       .attr("class", "map-label")
-      .attr("x", (c) => (LABEL_SIDE[c.key] === "left" ? -(r + 5) : r + 5))
-      .attr("y", 4)
-      .attr("text-anchor", (c) => (LABEL_SIDE[c.key] === "left" ? "end" : "start"))
-      .style("font-size", small ? "10px" : "13px")
+      .attr("x", (c) => ({ left: -(r + 5), right: r + 5, above: 0 })[side(c)])
+      .attr("y", (c) => (side(c) === "above" ? -(r + 6) : 4.5))
+      .attr("text-anchor", (c) => ({ left: "end", right: "start", above: "middle" })[side(c)])
+      .style("font-size", "13px")
       .text((c) => c.name);
+
+    function apply(t) {
+      gLand.attr("transform", t);
+      marks.attr("transform", (c) => `translate(${t.apply(pos[c.key])})`);
+    }
+
+    // Tapping near a country counts as tapping it, which helps with small ones on phones.
+    svg.on("click", (e) => {
+      const t = d3.zoomTransform(svgEl);
+      const [mx, my] = d3.pointer(e, svgEl);
+      let best = null;
+      let bestD = small ? 44 : 30;
+      window.COUNTRIES.forEach((c) => {
+        const [x, y] = t.apply(pos[c.key]);
+        const d = Math.hypot(x - mx, y - my);
+        if (d < bestD) (best = c), (bestD = d);
+      });
+      if (best) openCountry(best);
+    });
+
+    // Zooming only happens through the region buttons, so swiping still scrolls the page.
+    zoom = d3.zoom().scaleExtent([1, 12]).filter(() => false).on("zoom", (e) => apply(e.transform));
+    zoom.regionTransform = (name) => {
+      const box = REGIONS[name === "world" && small ? "world-small" : name];
+      if (!box) return d3.zoomIdentity;
+      // Measure points all along the box's edges, because the map's meridians curve.
+      const pts = [];
+      for (let i = 0; i <= 10; i++) {
+        const lon = box[0] + ((box[2] - box[0]) * i) / 10;
+        const lat = box[1] + ((box[3] - box[1]) * i) / 10;
+        pts.push([lon, box[1]], [lon, box[3]], [box[0], lat], [box[2], lat]);
+      }
+      const xy = pts.map((p) => projection(p));
+      const [x0, x1] = d3.extent(xy, (p) => p[0]);
+      const [y0, y1] = d3.extent(xy, (p) => p[1]);
+      const k = Math.min(12, 0.92 / Math.max((x1 - x0) / w, (y1 - y0) / h));
+      return d3.zoomIdentity.translate(w / 2 - (k * (x0 + x1)) / 2, h / 2 - (k * (y0 + y1)) / 2).scale(k);
+    };
+    svg.call(zoom);
+
+    // Keep the chosen region after a redraw (e.g. closing a popup); recalculate it if the size changed.
+    const size = `${w}x${h}`;
+    const t = size === lastSize ? d3.zoomTransform(svgEl) : zoom.regionTransform(region);
+    lastSize = size;
+    svg.call(zoom.transform, t);
+  }
+
+  function goToRegion(name) {
+    region = name;
+    document.querySelectorAll(".region-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.region === name)));
+    if (!zoom) return;
+    d3.select("#map").transition().duration(700).call(zoom.transform, zoom.regionTransform(name));
   }
 
   function setHover(key, on) {
@@ -324,6 +401,7 @@
     runQuiz();
   });
   $("#finish-btn").addEventListener("click", showResults);
+  document.querySelectorAll(".region-btn").forEach((b) => b.addEventListener("click", () => goToRegion(b.dataset.region)));
   $("#again-btn").addEventListener("click", () => show("screen-intro"));
 
   $("#donate-link").href = window.DONATE[1];
