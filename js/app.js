@@ -249,6 +249,7 @@
       <div class="sheet-cta"><button class="btn" id="why-btn">${answered ? "Read why again" : "But why is it like this? →"}</button></div>`;
     $("#why-btn").addEventListener("click", () => (answered ? showWhy(c) : askWhy(c)));
     if (!dialog.open) dialog.showModal();
+    sheet.focus({ preventScroll: true }); // don't start with a focus ring on the close button
     dialog.scrollTop = 0;
   }
 
