@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Global Housing Crisis Quiz</title>
+  <meta name="description" content="A quiz about the global housing crisis and Article 25: the right to an adequate standard of living.">
+  <meta name="theme-color" content="#25163f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+
+    <!-- Intro -->
+    <section class="screen" id="screen-intro" data-active>
+      <div class="intro">
+        <div class="intro-house" aria-hidden="true">
+          <svg viewBox="0 0 120 110"><path d="M10 52 60 10l50 42" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 46v54h72V46" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/><rect x="50" y="66" width="20" height="34" rx="3" fill="currentColor"/></svg>
+        </div>
+        <p class="eyebrow">Article 25 · Right to an adequate standard of living</p>
+        <h1>Global Housing Crisis</h1>
+        <p class="lede">How much do you know about the <strong>global housing crisis</strong>? Answer fast for more points, then explore the map to see how housing compares around the world.</p>
+        <ol class="steps">
+          <li><span>1</span><p>Six quick questions about housing worldwide</p></li>
+          <li><span>2</span><p>Tap countries on the map to see their housing</p></li>
+          <li><span>3</span><p>Guess <em>why</em> it's like that in each country</p></li>
+        </ol>
+        <button class="btn btn-big" id="start-btn">Start the quiz</button>
+        <button class="btn-link" id="qr-btn" type="button">Show QR code to share</button>
+      </div>
+    </section>
+
+    <!-- Round 1 questions -->
+    <section class="screen" id="screen-quiz">
+      <header class="topbar">
+        <span class="pill" id="quiz-progress">1 / 6</span>
+        <span class="pill pill-score"><span id="quiz-score">0</span> pts</span>
+      </header>
+      <div class="question-host" id="quiz-host"></div>
+    </section>
+
+    <!-- Map -->
+    <section class="screen" id="screen-map">
+      <header class="topbar">
+        <span class="pill" id="map-progress">0 / 7 explored</span>
+        <span class="pill pill-score"><span class="score-mirror">0</span> pts</span>
+      </header>
+      <div class="map-head">
+        <h2>Explore the world</h2>
+        <p>Tap a pin to see a country's housing situation, then answer why it's like that.</p>
+        <ul class="legend">
+          <li><i class="dot dot-best"></i>Best housing</li>
+          <li><i class="dot dot-middle"></i>In between</li>
+          <li><i class="dot dot-worst"></i>Worst housing</li>
+        </ul>
+      </div>
+      <div class="map-wrap" id="map-wrap">
+        <svg id="map" role="img" aria-label="World map with pins on seven countries"></svg>
+        <p class="map-loading" id="map-loading">Loading map…</p>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="map-foot">
+        <button class="btn" id="finish-btn" disabled>See my results</button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="screen" id="screen-results">
+      <div class="results">
+        <p class="eyebrow">Final score</p>
+        <div class="big-score"><span id="final-score">0</span><small>pts</small></div>
+        <p class="results-line" id="results-line"></p>
+        <div class="card">
+          <h3>Why it matters</h3>
+          <p>Article 25 says everyone has the right to a standard of living adequate for their health and well-being, including <strong>housing</strong>, food, clothing, medical care and social services. Today, around <strong>3.4 billion people</strong> don't have that.</p>
+        </div>
+        <div class="card">
+          <h3>Be an upstander</h3>
+          <p>Share what you learned, and support groups building safe, affordable homes.</p>
+          <a class="btn btn-small" id="donate-link" target="_blank" rel="noopener">Donate to World Housing</a>
+        </div>
+        <details class="card sources">
+          <summary>Sources</summary>
+          <ul id="sources"></ul>
+        </details>
+        <button class="btn btn-big" id="again-btn">Play again</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Country sheet -->
+  <dialog id="country-dialog" aria-labelledby="country-title">
+    <div class="sheet" id="sheet"></div>
+  </dialog>
+
+  <!-- QR -->
+  <dialog id="qr-dialog" aria-label="QR code">
+    <div class="qr-box">
+      <div id="qr"></div>
+      <p id="qr-url"></p>
+      <button class="btn btn-small" id="qr-close">Close</button>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
