@@ -92,9 +92,13 @@
   <!-- QR -->
   <dialog id="qr-dialog" aria-label="QR code">
     <div class="qr-box">
-      <div id="qr"></div>
-      <p id="qr-url"></p>
-      <button class="btn btn-small" id="qr-close">Close</button>
+      <p class="qr-title">Scan to play</p>
+      <img id="qr" src="assets/qr-code.svg" width="410" height="410" alt="QR code for https://bella-ca.github.io/social-g10-upstander/">
+      <p id="qr-url">bella-ca.github.io/social-g10-upstander</p>
+      <div class="qr-actions">
+        <a class="btn btn-small btn-ghost" href="assets/qr-code.png" download="housing-quiz-qr-code.png">Download QR code</a>
+        <button class="btn btn-small" id="qr-close">Close</button>
+      </div>
     </div>
   </dialog>
 

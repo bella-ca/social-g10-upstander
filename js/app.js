@@ -221,6 +221,26 @@
     finish.textContent = n === total ? "See my results →" : n ? `See my results (${n}/${total} explored)` : "Click a country to start";
   }
 
+  /* ---------- Popups ---------- */
+  // Older phone browsers (iOS before 15.4, old Android) don't support <dialog>. Give them a simple stand-in.
+  function ensureDialog(d) {
+    if (typeof d.showModal === "function") return;
+    d.classList.add("dialog-fallback");
+    d.showModal = () => {
+      d.setAttribute("open", "");
+      document.body.classList.add("modal-open");
+    };
+    d.close = () => {
+      if (!d.hasAttribute("open")) return;
+      d.removeAttribute("open");
+      document.body.classList.remove("modal-open");
+      d.dispatchEvent(new Event("close"));
+    };
+    Object.defineProperty(d, "open", { get: () => d.hasAttribute("open") });
+    document.addEventListener("keydown", (e) => e.key === "Escape" && d.close());
+  }
+  document.querySelectorAll("dialog").forEach(ensureDialog);
+
   /* ---------- Country sheet ---------- */
   const dialog = $("#country-dialog");
   const sheet = $("#sheet");
@@ -290,26 +310,10 @@
   }
 
   /* ---------- QR code ---------- */
+  // The QR code is a fixed image of the live address (assets/qr-code.svg), so it works
+  // the same everywhere and doesn't depend on where this page was opened from.
   const qrDialog = $("#qr-dialog");
-  function showQR() {
-    const url = location.origin + location.pathname;
-    $("#qr-url").textContent = url;
-    const render = () => {
-      const qr = window.qrcode(0, "M");
-      qr.addData(url);
-      qr.make();
-      $("#qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-    };
-    if (window.qrcode) render();
-    else {
-      const s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
-      s.onload = render;
-      s.onerror = () => ($("#qr").textContent = "Couldn't load the QR code.");
-      document.head.appendChild(s);
-    }
-    qrDialog.showModal();
-  }
+  $("#qr-btn").addEventListener("click", () => qrDialog.showModal());
   $("#qr-close").addEventListener("click", () => qrDialog.close());
   qrDialog.addEventListener("click", (e) => e.target === qrDialog && qrDialog.close());
 
@@ -319,7 +323,6 @@
     show("screen-quiz");
     runQuiz();
   });
-  $("#qr-btn").addEventListener("click", showQR);
   $("#finish-btn").addEventListener("click", showResults);
   $("#again-btn").addEventListener("click", () => show("screen-intro"));
 
